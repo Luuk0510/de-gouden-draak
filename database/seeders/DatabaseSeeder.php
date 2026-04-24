@@ -15,10 +15,16 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             GebruikersTableSeeder::class,
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            TafelSeeder::class,
+            GerechtenSeeder::class,
         ]);
+
+        User::updateOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'password' => 'password',
+            ]
+        );
     }
 }

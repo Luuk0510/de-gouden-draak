@@ -37,14 +37,12 @@ export default {
             this.isOpen = !this.isOpen;
         },
         setLocale(locale) {
-            console.log(`Setting locale to: ${locale}`);
             axios.get(`/setlocale/${locale}`)
-                .then(response => {
-                    console.log('Locale set response:', response);
+                .then(() => {
                     location.reload();
                 })
-                .catch(error => {
-                    console.error('Error setting locale:', error);
+                .catch(() => {
+                    this.isOpen = false;
                 });
         },
     },

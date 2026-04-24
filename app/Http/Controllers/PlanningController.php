@@ -20,7 +20,7 @@ class PlanningController extends Controller
         foreach (range(0, 6) as $dagOffset) {
             $dag = $week->copy()->startOfWeek()->addDays($dagOffset);
             // Haal alle tafels op met de medewerkers die voor die dag ingepland zijn
-            $tafels = Tafel::with(['medewerkers' => function ($query) use ($dag) {
+            $tafels = Tafel::whereNull('verwijderd_op')->with(['medewerkers' => function ($query) use ($dag) {
                 $query->where('datum', $dag->toDateString());
             }])->get();
 

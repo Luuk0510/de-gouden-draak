@@ -16,8 +16,8 @@ class RegisterController extends Controller
         $dishes = GerechtSoort::with(['gerechten' => function($query) {
             $query->with(['opmerkingen' => function($query) {
                 $query->select('id', 'gerecht', 'opmerkingen')->distinct();
-            }]);
-        }])->get();
+            }])->orderBy('id');
+        }])->orderBy('id')->get();
         return view('register.index', compact('dishes'));
     }
 
@@ -26,7 +26,7 @@ class RegisterController extends Controller
         $validator = Validator::make($request->all(), [
             'orderItems' => 'required|array',
             'orderItems.*.id' => 'required|integer',
-            'orderItems.*.nummer' => 'required|integer',
+            'orderItems.*.nummer' => 'required|string',
             'orderItems.*.naam' => 'required|string',
             'orderItems.*.prijs' => 'required|numeric',
             'orderItems.*.quantity' => 'required|integer|min:1',
@@ -53,19 +53,29 @@ class RegisterController extends Controller
     
         foreach ($orderItems as $item) {
             $rijstSoort = null;
-            $opmerkingen = $item['newOpmerking'] ?? $item['selectedOpmerking'] ?? $item['opmerkingen'] ?? null;
-            $opmerkingen = ($opmerkingen == "Geen opmerking") ? null : $opmerkingen;
+            $opmerkingen = $this->selectedOpmerking($item);
 
             GerechtHeeftBestelling::create([
                 'bestelling' => $bestelling->id,
                 'gerecht' => $item['id'],
-                'rijst_soort' => null,
-                'deel' => $item['deel'] ?? 1,
+                'rijst_soort' => $rijstSoort,
+                'deel' => $item['quantity'],
                 'opmerkingen' => $opmerkingen,
             ]);
         }
     
         return response()->json(['success' => 'Bestelling succesvol opgeslagen'], 200);
+    }
+
+    private function selectedOpmerking(array $item): ?string
+    {
+        $opmerking = $item['newOpmerking'] ?? $item['selectedOpmerking'] ?? null;
+
+        if (! is_string($opmerking) || $opmerking === 'Geen opmerking' || $opmerking === 'new') {
+            return null;
+        }
+
+        return $opmerking;
     }
     
 

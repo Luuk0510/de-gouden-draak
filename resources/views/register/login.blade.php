@@ -22,23 +22,33 @@
         <div class="flex justify-center items-center">
             <form action="{{ route('login') }}" method="POST" class="w-80 p-8 border border-gray-800 rounded-3xl">
                 @csrf
+                @if (session('login_error'))
+                    <div class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                        {{ session('login_error') }}
+                    </div>
+                @endif
+                @if ($errors->any())
+                    <div class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                        Vul je medewerker nummer en wachtwoord in.
+                    </div>
+                @endif
                 <div class="mb-2">
-                    <x-register.input 
+                    <x-input
                         label="Medewerker Nummer" 
                         type="number" 
                         id="gebruikersnaam" 
                         name="gebruikersnaam"
-                        placeholder="gebruikersnaam" 
-                        value="{{ old('username') }}" />
+                        placeholder="1" 
+                        value="{{ old('gebruikersnaam') }}" />
                 </div>
                 <div class="mb-2">
-                    <x-register.input 
+                    <x-input
                         label="Wachtwoord" 
-                        type="text" 
+                        type="password"
                         id="wachtwoord" 
                         name="wachtwoord"
                         placeholder="Wachtwoord" 
-                        value="{{ old('username') }}" />
+                        value="" />
                 </div>
                 <div class="flex justify-center items-center">
                     <input 
@@ -47,9 +57,6 @@
                         value="Inloggen">
                 </div>
             </form>
-            @if (session('login_error'))
-                <div class="errorMessage">{{ session('login_error') }}</div>
-            @endif
         </div>
     </main>
 </body>

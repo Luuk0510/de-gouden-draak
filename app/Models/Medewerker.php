@@ -23,7 +23,7 @@ class Medewerker extends Model
         'achternaam',
         'aangemaakt_op',
         'gewijzigd_op',
-        'verwijdert_op',
+        'verwijderd_op',
     ];
     
     public function gebruiker()

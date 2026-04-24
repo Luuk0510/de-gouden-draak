@@ -17,7 +17,10 @@
                 <div>
                     <a href="{{ route('admin.dishes.index') }}" class="text-gray-300 hover:text-white ml-4">gerechten</a>
                     <a href="{{ route('planning.index') }}" class="text-gray-300 hover:text-white ml-4">planning</a>
-                    <a href="{{ route('logout') }}" class="text-gray-300 hover:text-white ml-4">Logout</a>
+                    <form method="POST" action="{{ route('logout') }}" class="inline">
+                        @csrf
+                        <button type="submit" class="text-gray-300 hover:text-white ml-4">Logout</button>
+                    </form>
                 </div>
             </div>
         </nav>

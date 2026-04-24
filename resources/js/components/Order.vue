@@ -4,7 +4,7 @@
         <h2 class="text-2xl font-bold text-center">Bestelling</h2>
         <table class="w-full bg-white">
             <tbody>
-                <tr v-for="item in orderItems" :key="item.id">
+                <tr v-for="item in localOrderItems" :key="item.id">
                     <td class="px-4 py-1">
                         <!-- Gerecht -->
                         <div class="flex justify-between items-center">
@@ -44,6 +44,7 @@
                         <!-- Opmerking -->
                         <div class="mt-2">
                             <select v-model="item.selectedOpmerking"
+                                @change="syncOrderItems"
                                 class="border border-gray-300 rounded-lg w-full text-sm">
                                 <option v-for="opmerking in (item.eerdereOpmerkingen || [])" :key="opmerking"
                                     :value="opmerking">
@@ -54,6 +55,7 @@
 
                             <div v-if="item.selectedOpmerking === 'new'" class="mt-2">
                                 <input v-model="item.newOpmerking"
+                                    @input="syncOrderItems"
                                     class="border border-gray-300 rounded-lg w-full text-sm"
                                     placeholder="Nieuwe opmerking">
                             </div>
@@ -71,10 +73,18 @@ export default {
     props: {
         orderItems: Array
     },
-    mounted() {
-        this.orderItems.forEach(this.processItemOpmerkingen);
+    data() {
+        return {
+            localOrderItems: []
+        };
     },
     methods: {
+        cloneOrderItems(items) {
+            return items.map(item => ({
+                ...item,
+                eerdereOpmerkingen: Array.isArray(item.eerdereOpmerkingen) ? [...item.eerdereOpmerkingen] : item.eerdereOpmerkingen
+            }));
+        },
         processItemOpmerkingen(item) {
             if (!item.eerdereOpmerkingen || !Array.isArray(item.eerdereOpmerkingen)) {
                 const opmerkingFrequentie = item.opmerkingen?.reduce((acc, opmerking) => {
@@ -92,12 +102,17 @@ export default {
                 item.selectedOpmerking = 'Geen opmerking';
             }
         },
+        syncOrderItems() {
+            this.$emit('update-order-items', this.cloneOrderItems(this.localOrderItems));
+        },
         updateQuantity(item) {
             if (item.quantity < 1) this.removeItem(item);
+            this.syncOrderItems();
             this.calculateTotal();
         },
         incrementQuantity(item) {
             item.quantity++;
+            this.syncOrderItems();
             this.calculateTotal();
         },
         decrementQuantity(item) {
@@ -105,19 +120,21 @@ export default {
             this.updateQuantity(item);
         },
         calculateTotal() {
-            const total = this.orderItems.reduce((sum, item) => sum + (parseFloat(item.prijs) * item.quantity), 0);
+            const total = this.localOrderItems.reduce((sum, item) => sum + (parseFloat(item.prijs) * item.quantity), 0);
             this.$emit('update-total', total.toFixed(2));
         },
         removeItem(item) {
-            const index = this.orderItems.indexOf(item);
-            if (index > -1) this.orderItems.splice(index, 1);
+            const index = this.localOrderItems.indexOf(item);
+            if (index > -1) this.localOrderItems.splice(index, 1);
+            this.syncOrderItems();
             this.calculateTotal();
         }
     },
     watch: {
         orderItems: {
-            handler(newValue) {
-                newValue.forEach(item => {
+            handler(newValue = []) {
+                this.localOrderItems = this.cloneOrderItems(newValue);
+                this.localOrderItems.forEach(item => {
                     if (!item.eerdereOpmerkingen || !Array.isArray(item.eerdereOpmerkingen) || !item.selectedOpmerking) {
                         this.processItemOpmerkingen(item);
                     }

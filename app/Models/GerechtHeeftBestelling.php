@@ -21,7 +21,7 @@ class GerechtHeeftBestelling extends Model
         'opmerkingen',
     ];
 
-    public function gerecht()
+    public function gerechtModel()
     {
         return $this->belongsTo(Gerecht::class, 'gerecht', 'id');
     }
