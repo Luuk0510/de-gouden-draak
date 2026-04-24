@@ -12,7 +12,7 @@ use App\Http\Controllers\RestaurantController;
 use App\Http\Middleware\SetLocale;
 
 Route::middleware([SetLocale::class])->group(function () {
-    Route::get('/', [WebsiteController::class, 'index']);
+    Route::get('/', [WebsiteController::class, 'index'])->name('home');
     Route::get('/menukaart', [WebsiteController::class, 'menu'])->name('menu');
     Route::get('/nieuws', [WebsiteController::class, 'news'])->name('news');
     Route::get('/contact', [WebsiteController::class, 'contact'])->name('contact');

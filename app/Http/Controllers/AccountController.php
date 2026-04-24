@@ -23,15 +23,21 @@ class AccountController extends Controller
         $credentials = $request->only('gebruikersnaam', 'wachtwoord');
 
         if (Auth::attempt(['gebruikersnaam' => $credentials['gebruikersnaam'], 'password' => $credentials['wachtwoord']])) {
-            return redirect()->route('home');
-        } else {
-            return redirect()->back()->with('login_error', 'Onbekende combinatie medewerker nummer en wachtwoord');
+            $request->session()->regenerate();
+
+            return redirect()->route('register-index');
         }
+
+        return redirect()->back()->with('login_error', 'Onbekende combinatie medewerker nummer en wachtwoord');
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
-        return view('register.login');
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 }
-

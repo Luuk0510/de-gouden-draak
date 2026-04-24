@@ -227,7 +227,9 @@ class RestaurantController extends Controller
 
     public function orderOverview()
     {
-        $dishes = GerechtSoort::with('gerechten')->get();
+        $dishes = GerechtSoort::with(['gerechten' => function ($query) {
+            $query->orderBy('id');
+        }])->orderBy('id')->get();
         $table = session('table');
         $currentRound = session('current_round');
         $roundStartTime = session('round_start_time');
@@ -240,7 +242,7 @@ class RestaurantController extends Controller
         $validator = Validator::make($request->all(), [
             'orderItems' => 'required|array',
             'orderItems.*.id' => 'required|integer',
-            'orderItems.*.nummer' => 'required|integer',
+            'orderItems.*.nummer' => 'required|string',
             'orderItems.*.naam' => 'required|string',
             'orderItems.*.prijs' => 'required|numeric',
             'orderItems.*.quantity' => 'required|integer|min:1',

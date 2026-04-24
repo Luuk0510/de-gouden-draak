@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'register' => 'Register',
     'kassa' => 'Register',
     'dishes' => 'Dishes',
     'sales' => 'Sales Overview',

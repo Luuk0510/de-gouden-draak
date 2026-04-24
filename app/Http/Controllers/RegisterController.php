@@ -16,8 +16,8 @@ class RegisterController extends Controller
         $dishes = GerechtSoort::with(['gerechten' => function($query) {
             $query->with(['opmerkingen' => function($query) {
                 $query->select('id', 'gerecht', 'opmerkingen')->distinct();
-            }]);
-        }])->get();
+            }])->orderBy('id');
+        }])->orderBy('id')->get();
         return view('register.index', compact('dishes'));
     }
 
@@ -26,7 +26,7 @@ class RegisterController extends Controller
         $validator = Validator::make($request->all(), [
             'orderItems' => 'required|array',
             'orderItems.*.id' => 'required|integer',
-            'orderItems.*.nummer' => 'required|integer',
+            'orderItems.*.nummer' => 'required|string',
             'orderItems.*.naam' => 'required|string',
             'orderItems.*.prijs' => 'required|numeric',
             'orderItems.*.quantity' => 'required|integer|min:1',

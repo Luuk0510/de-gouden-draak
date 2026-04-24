@@ -31,7 +31,9 @@ class WebsiteController extends Controller
 
     public function downloadMenu()
     {
-        $gerechtSoorten = GerechtSoort::with('gerechten')->get();
+        $gerechtSoorten = GerechtSoort::with(['gerechten' => function ($query) {
+            $query->orderBy('id');
+        }])->orderBy('id')->get();
 
         $vandaag = now();
         $geldigeAanbiedingen = Aanbieding::where('begin_datum', '<=', $vandaag)
@@ -44,4 +46,3 @@ class WebsiteController extends Controller
         return $pdf->download('menu.pdf');
     }
 }
-

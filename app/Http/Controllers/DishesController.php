@@ -10,16 +10,18 @@ class DishesController extends Controller
 {
     public function index()
     {
-        $dishes = Gerecht::with('soort')->get();
+        $dishes = Gerecht::with('soort')->orderBy('id')->get();
 
         return view('admin.dishes.index', compact('dishes'));
     }
 
     public function create()
     {
-        $categories = GerechtSoort::all();
-        $newNumber = Gerecht::whereRaw('`nummer` REGEXP "^[0-9]+$"')
-            ->orderByRaw('CAST(`nummer` AS UNSIGNED) DESC')->value('nummer')+1;
+        $categories = GerechtSoort::orderBy('id')->get();
+        $newNumber = Gerecht::pluck('nummer')
+            ->filter(fn ($number) => ctype_digit((string) $number))
+            ->map(fn ($number) => (int) $number)
+            ->max() + 1;
  
 
        
@@ -44,7 +46,7 @@ class DishesController extends Controller
     public function edit($id)
     {
         $dish = Gerecht::findOrFail($id);
-        $categories = GerechtSoort::all();
+        $categories = GerechtSoort::orderBy('id')->get();
         return view('admin.dishes.edit', compact('dish', 'categories'));
     }
 
@@ -75,7 +77,7 @@ class DishesController extends Controller
     public function copy($id)
     {
         $dish = Gerecht::findOrFail($id);
-        $categories = GerechtSoort::all();
+        $categories = GerechtSoort::orderBy('id')->get();
 
         // Generate a new unique number
         $newNumber = $this->generateUniqueNumber($dish->nummer);

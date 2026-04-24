@@ -9,6 +9,8 @@ class TafelSeeder extends Seeder
 {
     public function run()
     {
+        Tafel::query()->delete();
+
         Tafel::insert([
             [
                 'capiciteit' => 8,
