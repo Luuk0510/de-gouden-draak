@@ -15,6 +15,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             GebruikersTableSeeder::class,
+            TafelSeeder::class,
+        ]);
 
         User::factory()->create([
             'name' => 'Test User',
