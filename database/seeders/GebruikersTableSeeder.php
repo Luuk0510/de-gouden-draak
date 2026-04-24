@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use App\Models\Gebruiker;
 
 class GebruikersTableSeeder extends Seeder
@@ -11,9 +10,9 @@ class GebruikersTableSeeder extends Seeder
     public function run()
     {
         Gebruiker::updateOrCreate(
-            ['gebruikersnaam' => 'admin'],
+            ['gebruikersnaam' => '1'],
             [
-                'wachtwoord' => Hash::make('password'),
+                'wachtwoord' => 'test',
                 'rol' => 1,
                 'aangemaakt_op' => now(),
                 'gewijzigd_op' => now(),

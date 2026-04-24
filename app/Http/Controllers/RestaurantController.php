@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\Bestelling;
 use App\Models\GerechtHeeftBestelling;
 use App\Models\GerechtSoort;
-use App\Models\Gerecht;
 use App\Models\Klant;
 use App\Models\Tafel;
 use Carbon\Carbon;
@@ -22,7 +21,7 @@ class RestaurantController extends Controller
 
     public function registerCustomer()
     {
-        $tafels = Tafel::orderBy('id')->get();
+        $tafels = Tafel::whereNull('verwijderd_op')->orderBy('id')->get();
 
         return view('restaurant.registerCustomer', compact('tafels'));
     }
@@ -83,7 +82,7 @@ class RestaurantController extends Controller
         ]);
 
         $bestelling = Bestelling::find($request->input('bestelling'));
-        $tafel = Tafel::find($request->input('tafel'));
+        $tafel = Tafel::whereNull('verwijderd_op')->find($request->input('tafel'));
 
         return view('restaurant.table', compact('bestelling', 'tafel'));
     }
@@ -106,42 +105,42 @@ class RestaurantController extends Controller
             'id' => 'required|integer',
         ]);
     
-        $order = Bestelling::with('klanten')->findOrFail($validated['id']);
+        $order = Bestelling::with(['klanten', 'gerechtenHeeftBestelling.gerechtModel'])->findOrFail($validated['id']);
         $numPersons = $order->klanten->count();
-    
-        $gerechtenHeeftBestelling = GerechtHeeftBestelling::where('bestelling', $validated['id'])->get();
 
-        $gerechten = $gerechtenHeeftBestelling->map(function ($item) {
-            $gerecht = Gerecht::find($item->gerecht);
-            if ($gerecht) {
+        $gerechten = $order->gerechtenHeeftBestelling
+            ->map(function ($item) {
+                $gerecht = $item->gerechtModel;
+
+                if (! $gerecht) {
+                    return null;
+                }
+
                 return [
                     'naam' => $gerecht->naam,
                     'prijs' => $gerecht->prijs,
                 ];
-            }
-        });
-    
-    return view('restaurant.orderCustomer', ['gerechten' => $gerechten, 'order' => $order, 'numPersons' => $numPersons]);
-    
-    
+            })
+            ->filter()
+            ->values();
+
         return view('restaurant.orderCustomer', [
             'order' => $order,
             'numPersons' => $numPersons,
-            'gerechten' => $gerechten
+            'gerechten' => $gerechten,
         ]);
     }
 
     public function pdf($id)
     {
-        $order = Bestelling::with(['klanten', 'gerechtenHeeftBestelling.gerecht'])->findOrFail($id);
-    
-        $gerechtenHeeftBestelling = GerechtHeeftBestelling::where('bestelling', $id)->get();
-    
+        $order = Bestelling::with(['klanten', 'gerechtenHeeftBestelling.gerechtModel'])->findOrFail($id);
+
         $gerechtenGrouped = [];
-        $totalPrice = 0; 
-    
-        foreach ($gerechtenHeeftBestelling as $item) {
-            $gerecht = Gerecht::find($item->gerecht);
+        $totalPrice = 0;
+
+        foreach ($order->gerechtenHeeftBestelling as $item) {
+            $gerecht = $item->gerechtModel;
+
             if ($gerecht) {
                 if (!isset($gerechtenGrouped[$gerecht->naam])) {
                     $gerechtenGrouped[$gerecht->naam] = [
@@ -260,23 +259,26 @@ class RestaurantController extends Controller
         $currentRound = session('current_round');
         $roundStartTime = session('round_start_time');
     
-        if (now()->diffInMinutes($roundStartTime) > 10 && $currentRound != 1) {
+        if ($currentRound != 1 && $roundStartTime && now()->diffInMinutes($roundStartTime) < 10) {
             return response()->json(['error' => 'Je moet 10 minuten wachten voor de volgende ronde.'], 400);
         }
 
         $bestelling = Bestelling::find($orderId);
 
+        if (!$bestelling) {
+            return response()->json(['error' => 'Geen actieve bestelling gevonden. Start de bestelling opnieuw.'], 400);
+        }
+
         $orderItems = $request->input('orderItems');
         foreach ($orderItems as $item) {
             $rijstSoort = $item['rijst_soort'] ?? null;
-            $opmerkingen = $item['newOpmerking'] ?? $item['selectedOpmerking'] ?? $item['opmerkingen'] ?? null;
-            if ($opmerkingen == "Geen opmerking") $opmerkingen = null;
+            $opmerkingen = $this->selectedOpmerking($item);
     
             GerechtHeeftBestelling::create([
                 'bestelling' => $bestelling->id,
                 'gerecht' => $item['id'],
                 'rijst_soort' => $rijstSoort,
-                'deel' => $item['deel'] ?? 1,
+                'deel' => $item['quantity'],
                 'opmerkingen' => $opmerkingen,
             ]);
         }
@@ -318,6 +320,17 @@ class RestaurantController extends Controller
         session()->flush();
 
         return view('restaurant.orderFinished', compact('bestelling'));
+    }
+
+    private function selectedOpmerking(array $item): ?string
+    {
+        $opmerking = $item['newOpmerking'] ?? $item['selectedOpmerking'] ?? null;
+
+        if (! is_string($opmerking) || $opmerking === 'Geen opmerking' || $opmerking === 'new') {
+            return null;
+        }
+
+        return $opmerking;
     }
     
 }

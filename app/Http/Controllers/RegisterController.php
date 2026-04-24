@@ -53,19 +53,29 @@ class RegisterController extends Controller
     
         foreach ($orderItems as $item) {
             $rijstSoort = null;
-            $opmerkingen = $item['newOpmerking'] ?? $item['selectedOpmerking'] ?? $item['opmerkingen'] ?? null;
-            $opmerkingen = ($opmerkingen == "Geen opmerking") ? null : $opmerkingen;
+            $opmerkingen = $this->selectedOpmerking($item);
 
             GerechtHeeftBestelling::create([
                 'bestelling' => $bestelling->id,
                 'gerecht' => $item['id'],
-                'rijst_soort' => null,
-                'deel' => $item['deel'] ?? 1,
+                'rijst_soort' => $rijstSoort,
+                'deel' => $item['quantity'],
                 'opmerkingen' => $opmerkingen,
             ]);
         }
     
         return response()->json(['success' => 'Bestelling succesvol opgeslagen'], 200);
+    }
+
+    private function selectedOpmerking(array $item): ?string
+    {
+        $opmerking = $item['newOpmerking'] ?? $item['selectedOpmerking'] ?? null;
+
+        if (! is_string($opmerking) || $opmerking === 'Geen opmerking' || $opmerking === 'new') {
+            return null;
+        }
+
+        return $opmerking;
     }
     
 

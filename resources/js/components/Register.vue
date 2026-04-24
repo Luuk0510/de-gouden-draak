@@ -31,7 +31,11 @@
             <div class="flex flex-col w-2/5 m-2">
                 <div class="px-4">
                     <div class="overflow-auto mb-4 h-[calc(100vh-322px)] bg-white border-2 border-blue-500 rounded-2xl shadow-xl">
-                        <Order :order-items="orderItems" @clear-order="clearOrder" @update-total="handleTotalUpdate" />
+                        <Order
+                            :order-items="orderItems"
+                            @update-order-items="updateOrderItems"
+                            @clear-order="clearOrder"
+                            @update-total="handleTotalUpdate" />
                     </div>
                 </div>
 
@@ -109,6 +113,10 @@ export default {
         },
         clearOrder() {
             this.orderItems = [];
+            this.calculateTotal();
+        },
+        updateOrderItems(orderItems) {
+            this.orderItems = orderItems;
             this.calculateTotal();
         },
         handleTotalUpdate(newTotal) {

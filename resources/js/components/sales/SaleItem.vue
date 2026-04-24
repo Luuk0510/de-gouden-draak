@@ -11,29 +11,29 @@
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="item in salesData" :key="item.datum">
+                <tr v-for="item in salesData" :key="item.id">
                     <td class="px-1 text-center align-top">
-                        <div v-for="gerecht in item.gerechten" :key="gerecht.naam">
+                        <div v-for="gerecht in item.gerechten" :key="gerecht.id">
                             {{ item.datum }}
                         </div>
                     </td>
                     <td class="text-left align-top">
-                        <div v-for="gerecht in item.gerechten" :key="gerecht.naam">
+                        <div v-for="gerecht in item.gerechten" :key="gerecht.id">
                             {{ gerecht.naam }}
                         </div>
                     </td>
                     <td class="text-center align-top">
-                        <div v-for="gerecht in item.gerechten" :key="gerecht.naam">
+                        <div v-for="gerecht in item.gerechten" :key="gerecht.id">
                             € {{ formatPrice(gerecht.prijs) }}
                         </div>
                     </td>
                     <td class="text-center align-top">
-                        <div v-for="gerecht in item.gerechten" :key="gerecht.naam">
+                        <div v-for="gerecht in item.gerechten" :key="gerecht.id">
                             {{ gerecht.aantal }}
                         </div>
                     </td>
                     <td class="text-center align-top">
-                        <div v-for="gerecht in item.gerechten" :key="gerecht.naam">
+                        <div v-for="gerecht in item.gerechten" :key="gerecht.id">
                             € {{ formatPrice(gerecht.subtotaal) }}
                         </div>
                     </td>

@@ -113,16 +113,14 @@ export default {
                             });
                         }
                 } else {
-                    const textResponse = await response.text();
-                    console.log('Non-JSON response received:', textResponse);
                     this.modalMessage = 'Ronde voltooid! De bestelling is afgerond.';
                     window.location.href = response.url;
                 }
             } else {
-                    this.modalMessage = 'Er is iets misgegaan, probeer opnieuw.';
+                    const data = await response.json().catch(() => null);
+                    this.modalMessage = data?.message || data?.error || 'Er is iets misgegaan, probeer opnieuw.';
                 }
-            } catch (error) {
-                console.error('Error:', error);
+            } catch {
                 this.modalMessage = 'Er is een fout opgetreden, probeer het opnieuw.';
             }
 

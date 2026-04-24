@@ -17,9 +17,6 @@ class GerechtenSeeder extends Seeder
             throw new RuntimeException('Menu insert statement not found.');
         }
 
-        Gerecht::query()->delete();
-        GerechtSoort::query()->delete();
-
         $categories = [];
 
         foreach ($this->parseRows($matches[1]) as $row) {
@@ -34,22 +31,29 @@ class GerechtenSeeder extends Seeder
             $description = $this->cleanText($columns[6]);
 
             if (! isset($categories[$categoryName])) {
-                $categories[$categoryName] = GerechtSoort::create([
-                    'naam' => $categoryName,
-                    'aangemaakt_op' => now(),
-                    'gewijzigd_op' => now(),
-                ]);
+                $category = GerechtSoort::firstOrNew(['naam' => $categoryName]);
+
+                if (! $category->exists) {
+                    $category->aangemaakt_op = now();
+                }
+
+                $category->gewijzigd_op = now();
+                $category->verwijderd_op = null;
+                $category->save();
+
+                $categories[$categoryName] = $category;
             }
 
-            Gerecht::create([
+            Gerecht::updateOrCreate([
                 'nummer' => $this->dishNumber($id, $menuNumber, $menuSuffix),
+            ], [
                 'soort' => $categories[$categoryName]->id,
                 'aanbieding' => null,
                 'naam' => $name,
                 'prijs' => $price,
                 'beschrijving' => $description,
-                'aangemaakt_op' => now(),
                 'gewijzigd_op' => now(),
+                'verwijderd_op' => null,
             ]);
         }
     }

@@ -4,37 +4,51 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Bestelling;
-use App\Models\GerechtHeeftBestelling;
-use App\Models\Gerecht;
-use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
 class SalesController extends Controller
 {
     public function getSalesData(Request $request)
     {
-        $startDate = $request->input('startDate') . ' 00:00:00';
-        $endDate = $request->input('endDate') . ' 23:59:59';
+        $validated = $request->validate([
+            'startDate' => ['required', 'date'],
+            'endDate' => ['required', 'date', 'after_or_equal:startDate'],
+        ]);
 
-        $bestellingen = Bestelling::whereBetween('datum', [$startDate, $endDate])->get();
+        $startDate = Carbon::parse($validated['startDate'])->startOfDay();
+        $endDate = Carbon::parse($validated['endDate'])->endOfDay();
+
+        $bestellingen = Bestelling::with('gerechtenHeeftBestelling.gerechtModel')
+            ->whereHas('gerechtenHeeftBestelling')
+            ->whereBetween('datum', [$startDate, $endDate])
+            ->get();
 
         $salesData = $bestellingen->map(function ($bestelling) {
-            $gerechtenHeeftBestelling = GerechtHeeftBestelling::where('bestelling', $bestelling->id)->get();
-            $gerechten = $gerechtenHeeftBestelling->map(function ($item) {
-                $gerecht = Gerecht::find($item->gerecht);
-                if ($gerecht) {
+            $gerechten = $bestelling->gerechtenHeeftBestelling
+                ->map(function ($item) {
+                    $gerecht = $item->gerechtModel;
+
+                    if (! $gerecht) {
+                        return null;
+                    }
+
                     return [
+                        'id' => $item->id,
+                        'gerecht_id' => $gerecht->id,
                         'naam' => $gerecht->naam,
                         'prijs' => $gerecht->prijs,
                         'aantal' => $item->deel,
                         'subtotaal' => $gerecht->prijs * $item->deel,
                     ];
-                }
-            });
+                })
+                ->filter()
+                ->values();
 
             $totaal = $gerechten->sum('subtotaal');
             $formattedDate = Carbon::parse($bestelling->datum)->format('d-m-Y');
+
             return [
+                'id' => $bestelling->id,
                 'datum' => $formattedDate,
                 'tafel_nummer' => $bestelling->tafel_nummer,
                 'gerechten' => $gerechten,

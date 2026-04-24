@@ -24,21 +24,21 @@
                         <Order 
                             :order-items="orderItems" 
                             :total-price="totalPrice" 
-                            :current-round="currentRound"
+                            :current-round="activeRound"
+                            @update-order-items="updateOrderItems"
                             @update-total="handleTotalUpdate"
                             @clear-order="clearOrder" 
-                            @calculate-total="calculateTotal" 
-                            @checkout="checkout">
+                            @calculate-total="calculateTotal">
                             <div v-if="isWaiting" class="text-center mt-4">
                                 <p class="font-bold">
                                     Wacht {{ minutes }}:{{ seconds }} minuten voordat je de volgende ronde kunt starten.
                                 </p>
                             </div>
-                            <div v-else-if="currentRound >= maxRounds" class="text-center mt-4">
+                            <div v-else-if="activeRound >= maxRounds" class="text-center mt-4">
                                 <p class="text-green-500 font-bold">Je hebt alle rondes voltooid!</p>
                             </div>
                             <div class="text-center p-3 font-bold border-b-2 rounded-t-lg">
-                                <h2 class="text-lg">Huidige Ronde: {{ currentRound }} van {{ maxRounds }} | Tafel nummer:{{ table }}</h2>
+                                <h2 class="text-lg">Huidige Ronde: {{ activeRound }} van {{ maxRounds }} | Tafel nummer:{{ table }}</h2>
                             </div>
                         </Order>
 
@@ -55,8 +55,7 @@
                             :buttonText="'Plaats Bestelling'"
                             :useOverlay="false"
                             @clear-order="clearOrder" 
-                            @update-round-and-timer="handleRoundAndTimerUpdate"
-                            @checkout="checkout" />
+                            @update-round-and-timer="handleRoundAndTimerUpdate" />
                     </div>
                 </div>  
 
@@ -91,12 +90,12 @@ export default {
         return {
             orderItems: [],
             totalPrice: 0.00,
-            currentRound: this.currentRound,
+            activeRound: this.currentRound,
             maxRounds: 5,
             isWaiting: false,
             timer: null,
             waitingTime: 600,
-            roundStartTime: new Date(this.roundStartTime),
+            activeRoundStartTime: new Date(this.roundStartTime),
             minutes: 0,
             seconds: 0
         };
@@ -122,8 +121,8 @@ export default {
             }
         },
         handleRoundAndTimerUpdate({ currentRound, roundStartTime }) {
-            this.currentRound = currentRound;
-            this.roundStartTime = roundStartTime;
+            this.activeRound = currentRound;
+            this.activeRoundStartTime = new Date(roundStartTime);
             this.waitingTime = 600;
             this.startTimer();
         },
@@ -144,14 +143,12 @@ export default {
             this.orderItems = [];
             this.totalPrice = '0.00';
         },
-        handleTotalUpdate(newTotal) {
-            this.totalPrice = newTotal; 
+        updateOrderItems(orderItems) {
+            this.orderItems = orderItems;
+            this.calculateTotal();
         },
-        checkout() {
-        this.clearOrder();
-        this.currentRound += 1;
-        this.waitingTime = 600;
-        this.startTimer();
+        handleTotalUpdate(newTotal) {
+            this.totalPrice = newTotal;
         },
         calculateTotal() {
             const total = this.orderItems.reduce((sum, item) => {
@@ -161,11 +158,11 @@ export default {
         }
     },
     mounted() {
-        const roundStartTime = new Date(this.roundStartTime);
+        const roundStartTime = new Date(this.activeRoundStartTime);
 
         if (!isNaN(roundStartTime.getTime())) {
-            if (this.currentRound === 1) {
-                this.isWaiting = false; 
+            if (this.activeRound === 1) {
+                this.isWaiting = false;
             } else {
                 const now = new Date();
                 const elapsedMilliseconds = now - roundStartTime;
@@ -179,19 +176,11 @@ export default {
                     this.isWaiting = false;
                 }
             }
-
-            console.log('isWaiting:', this.isWaiting);
-
-            const minutes = roundStartTime.getMinutes();
-            const seconds = roundStartTime.getSeconds();
-            const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-
-            console.log('Formatted time (for display):', formattedTime);
         } else {
-            console.error('Invalid date:', roundStartTime);
+            this.isWaiting = false;
         }
     },
-    beforeDestroy() {
+    beforeUnmount() {
         if (this.timer) {
             clearInterval(this.timer);
         }

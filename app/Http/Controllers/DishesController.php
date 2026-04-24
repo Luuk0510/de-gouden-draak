@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Gerecht;
 use App\Models\GerechtSoort;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DishesController extends Controller
 {
@@ -30,14 +31,12 @@ class DishesController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'nummer' => 'required|string|unique:gerechten,nummer',
+        $data = $request->validate([
+            'nummer' => ['required', 'string', Rule::unique('gerechten', 'nummer')],
             'naam' => 'required|string',
             'prijs' => 'required|numeric',
             'soort' => 'required|exists:gerecht_soort,id',
         ]);
-
-        $data = $request->all();
 
         Gerecht::create($data);
         return redirect()->route('admin.dishes.index')->with('success', 'Gerecht toegevoegd.');
@@ -52,15 +51,16 @@ class DishesController extends Controller
 
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'nummer' => 'required|string|unique:gerechten,nummer',
+        $dish = Gerecht::findOrFail($id);
+
+        $data = $request->validate([
+            'nummer' => ['required', 'string', Rule::unique('gerechten', 'nummer')->ignore($dish->id)],
             'naam' => 'required|string',
             'prijs' => 'required|numeric',
             'soort' => 'required|exists:gerecht_soort,id',
         ]);
 
-        $dish = Gerecht::findOrFail($id);
-        $dish->update($request->all());
+        $dish->update($data);
         $dish->gewijzigd_op = now();
         $dish->save();
 

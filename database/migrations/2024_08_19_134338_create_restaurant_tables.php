@@ -37,7 +37,6 @@ return new class extends Migration
             $table->timestamp('aangemaakt_op')->nullable();
             $table->timestamp('gewijzigd_op')->nullable();
             $table->timestamp('verwijderd_op')->nullable();
-            $table->timestamp('verwijdert_op')->nullable();
         });
 
         Schema::create('tafels', function (Blueprint $table) {

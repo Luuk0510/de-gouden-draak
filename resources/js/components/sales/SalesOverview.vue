@@ -9,6 +9,7 @@
             </div>
         </div>
         <div class="bg-white border-2 border-blue-500 overflow-auto h-[calc(100vh-400px)] rounded-2xl shadow-xl m-2">
+            <p v-if="errorMessage" class="p-4 text-center font-bold text-red-600">{{ errorMessage }}</p>
             <SaleItem :sales-data="salesData"/>
         </div>  
     </div>
@@ -27,7 +28,8 @@ export default {
     },
     data() {
         return {
-            salesData: []
+            salesData: [],
+            errorMessage: ''
         };
     },
     methods: {
@@ -48,11 +50,14 @@ export default {
                 if (response.ok) {
                     const data = await response.json();
                     this.salesData = data;
+                    this.errorMessage = '';
                 } else {
-                    console.error('Server responded with an error:', response.statusText);
+                    this.salesData = [];
+                    this.errorMessage = 'De omzetgegevens konden niet worden opgehaald.';
                 }
-            } catch (error) {
-                console.error('Error fetching sales data:', error);
+            } catch {
+                this.salesData = [];
+                this.errorMessage = 'De omzetgegevens konden niet worden opgehaald.';
             }
         }
     }

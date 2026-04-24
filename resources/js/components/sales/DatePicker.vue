@@ -52,9 +52,9 @@ export default {
     methods: {
         fetchSalesData() {
             if (!this.startDate || !this.endDate) {
-                this.showModal = true;l
+                this.showModal = true;
             } else {
-                this.showModal = false; 
+                this.showModal = false;
                 this.$emit('fetch-sales-data', { startDate: this.startDate, endDate: this.endDate });
             }
         },
